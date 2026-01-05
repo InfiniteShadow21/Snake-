@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon AI Snake</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            margin: 0;
+            overflow: hidden;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        /* Stage Transitions */
+        @keyframes world-zoom-out {
+            0% { transform: scale(1); filter: blur(0px); }
+            50% { transform: scale(0.6); filter: blur(8px); background: #0f172a; }
+            100% { transform: scale(1); filter: blur(0px); }
+        }
+        .animate-world-zoom {
+            animation: world-zoom-out 2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes screen-shake {
+            0%, 100% { transform: translate(0, 0); }
+            10%, 30%, 50%, 70%, 90% { transform: translate(-5px, -5px); }
+            20%, 40%, 60%, 80% { transform: translate(5px, 5px); }
+        }
+        .animate-shake {
+            animation: screen-shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Portal Styling */
+        @keyframes portal-flicker {
+            0%, 100% { opacity: 1; box-shadow: 0 0 20px #ef4444; }
+            50% { opacity: 0.4; box-shadow: 0 0 40px #ef4444, 0 0 60px #7f1d1d; }
+        }
+        .portal-glow {
+            animation: portal-flicker 0.4s infinite;
+        }
+
+        /* Intro & Game Animations */
+        @keyframes flicker {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+            20%, 24%, 55% { opacity: 0.3; }
+        }
+        .animate-flicker {
+            animation: flicker 2s infinite;
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100vh); }
+        }
+        .scanline {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100px;
+            background: linear-gradient(to bottom, transparent, rgba(16, 185, 129, 0.05), transparent);
+            pointer-events: none; z-index: 50; animation: scanline 4s linear infinite;
+        }
+
+        @keyframes slither {
+            0% { stroke-dashoffset: 1000; opacity: 0; }
+            10% { opacity: 0.3; }
+            90% { opacity: 0.3; }
+            100% { stroke-dashoffset: 0; opacity: 0; }
+        }
+        .animate-slither {
+            animation: slither 10s linear infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0); }
+            50% { transform: translateY(-20px) rotate(2deg); }
+        }
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes snake-eat-pulse {
+            0% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.25); filter: brightness(1.5); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+        .animate-eat-pulse {
+            animation: snake-eat-pulse 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes food-pulse {
+            0% { transform: scale(0.9); box-shadow: 0 0 8px rgba(244, 63, 94, 0.5); }
+            50% { transform: scale(1.1); box-shadow: 0 0 20px rgba(244, 63, 94, 0.9); }
+            100% { transform: scale(0.9); box-shadow: 0 0 8px rgba(244, 63, 94, 0.5); }
+        }
+        .animate-food-pulse {
+            animation: food-pulse 1.2s ease-in-out infinite;
+        }
+
+        @keyframes super-food-pulse {
+            0% { transform: scale(0.8); filter: hue-rotate(0deg) brightness(1); box-shadow: 0 0 15px gold; }
+            50% { transform: scale(1.2); filter: hue-rotate(180deg) brightness(1.5); box-shadow: 0 0 30px gold; }
+            100% { transform: scale(0.8); filter: hue-rotate(360deg) brightness(1); box-shadow: 0 0 15px gold; }
+        }
+        .animate-super-food {
+            animation: super-food-pulse 0.8s ease-in-out infinite;
+        }
+
+        /* High Score Celebration */
+        @keyframes high-score-glow {
+            0% { transform: scale(1); filter: brightness(1); box-shadow: 0 0 0px transparent; }
+            50% { transform: scale(1.15); filter: brightness(1.5); box-shadow: 0 0 30px #fbbf24; }
+            100% { transform: scale(1); filter: brightness(1); box-shadow: 0 0 0px transparent; }
+        }
+        .animate-high-score {
+            animation: high-score-glow 0.8s ease-out infinite;
+        }
+
+        .grid-glow {
+            position: absolute; inset: -20px;
+            background: radial-gradient(circle at center, rgba(16, 185, 129, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        
+        .macro-snake {
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Obstacles */
+        .rock-texture {
+            background: linear-gradient(135deg, #475569, #1e293b);
+            clip-path: polygon(20% 0%, 80% 0%, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0% 80%, 0% 20%);
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
+    "react": "https://esm.sh/react@^19.2.3",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "@google/genai": "https://esm.sh/@google/genai@^1.34.0",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/"
+  }
+}
+</script>
+</head>
+<body>
+    <div id="root"></div>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "name": "Neon AI Snake",
+  "description": "A high-performance, neon-themed Snake game featuring real-time AI commentary powered by Gemini. Experience classic gameplay with a modern aesthetic and dynamic AI-generated feedback based on your performance.",
+  "requestFramePermissions": []
+}
